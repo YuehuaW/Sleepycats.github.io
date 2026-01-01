@@ -26,7 +26,8 @@ class DataStore {
                 goal5: false,
                 goal6: false
             },
-            todayPlans: []
+            todayPlans: [],
+            schedules: []
         };
     }
 
@@ -69,6 +70,27 @@ class DataStore {
 
     deleteTodayPlan(id) {
         this.data.todayPlans = this.data.todayPlans.filter(p => p.id !== id);
+        this.saveData();
+    }
+
+    // 日程表管理
+    addSchedule(schedule) {
+        schedule.id = Date.now();
+        schedule.timestamp = new Date().toISOString();
+        if (!this.data.schedules) this.data.schedules = [];
+        this.data.schedules.unshift(schedule);
+        this.saveData();
+    }
+
+    updateSchedule(id, updates) {
+        if (!this.data.schedules) this.data.schedules = [];
+        this.data.schedules = this.data.schedules.map(s => s.id === id ? { ...s, ...updates } : s);
+        this.saveData();
+    }
+
+    deleteSchedule(id) {
+        if (!this.data.schedules) this.data.schedules = [];
+        this.data.schedules = this.data.schedules.filter(s => s.id !== id);
         this.saveData();
     }
 
@@ -206,6 +228,37 @@ function updateDashboard() {
                 <button class="btn-small" onclick="deleteTodayPlan(${p.id})">删除</button>
             </div>
         `).join('');
+    }
+
+    // 日程表渲染
+    const scheduleEl = document.getElementById('schedule');
+    if (scheduleEl) {
+        if (!store.data.schedules || store.data.schedules.length === 0) {
+            scheduleEl.innerHTML = '<p class="empty-state">还没有添加日程</p>';
+        } else {
+            const today = new Date().toISOString().split('T')[0];
+            const todaySchedules = store.data.schedules
+                .filter(s => s.date === today)
+                .sort((a, b) => a.time.localeCompare(b.time));
+            
+            if (todaySchedules.length === 0) {
+                scheduleEl.innerHTML = '<p class="empty-state">今天暂无日程</p>';
+            } else {
+                scheduleEl.innerHTML = todaySchedules.map(s => `
+                    <div class="schedule-item">
+                        <div class="schedule-time">${s.time}</div>
+                        <div class="schedule-content">
+                            <div class="schedule-title">${s.title}</div>
+                            ${s.description ? `<div class="schedule-desc">${s.description}</div>` : ''}
+                        </div>
+                        <div class="schedule-actions">
+                            <button class="btn-small" onclick="editSchedule(${s.id}, '${s.date}', '${s.time}', '${s.title}', '${s.description || ''}')">编辑</button>
+                            <button class="btn-small" onclick="deleteSchedule(${s.id})" style="margin-left:0.25rem;">删除</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
     }
 
     // 计算进度
@@ -478,7 +531,7 @@ document.getElementById('saveReflectionBtn').addEventListener('click', () => {
 // 保存进度
 document.getElementById('saveProgressBtn').addEventListener('click', () => {
     const subject = document.getElementById('progressSubject').value;
-    const contentEl = document.getElementById('progressContent');
+    const contentEl = document.getElementById('progressContentInput');
     const percentEl = document.getElementById('progressPercent');
     const noteEl = document.getElementById('progressNote');
 
@@ -539,6 +592,12 @@ if (addTodayBtn) {
     });
 }
 
+// 日程表添加按钮
+const addScheduleBtn = document.getElementById('addScheduleBtn');
+if (addScheduleBtn) {
+    addScheduleBtn.addEventListener('click', addSchedule);
+}
+
 // 科目标签切换
 document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -584,6 +643,48 @@ function toggleTodayPlan(id) {
 function deleteTodayPlan(id) {
     if (confirm('确定要删除这个今日计划吗？')) {
         store.deleteTodayPlan(id);
+        updateDashboard();
+    }
+}
+
+// 日程表操作（全局函数）
+function addSchedule() {
+    const date = new Date().toISOString().split('T')[0];
+    const time = prompt('请输入时间 (HH:mm)：', '09:00');
+    if (!time) return;
+    
+    const title = prompt('请输入日程标题：');
+    if (!title || !title.trim()) return;
+    
+    const description = prompt('请输入日程描述（可选）：', '');
+    
+    store.addSchedule({ date, time, title: title.trim(), description: description || '' });
+    updateDashboard();
+    alert('日程已添加！');
+}
+
+function editSchedule(id, date, time, title, description) {
+    const newTime = prompt('编辑时间 (HH:mm)：', time);
+    if (!newTime) return;
+    
+    const newTitle = prompt('编辑日程标题：', title);
+    if (!newTitle || !newTitle.trim()) return;
+    
+    const newDesc = prompt('编辑日程描述（可选）：', description);
+    
+    store.updateSchedule(id, { 
+        date, 
+        time: newTime, 
+        title: newTitle.trim(), 
+        description: newDesc || '' 
+    });
+    updateDashboard();
+    alert('日程已更新！');
+}
+
+function deleteSchedule(id) {
+    if (confirm('确定要删除这个日程吗？')) {
+        store.deleteSchedule(id);
         updateDashboard();
     }
 }
