@@ -64,16 +64,7 @@
                 </div>
             </header>
 
-            <div id="studyContainer" style="margin: 20px; padding: 12px; border-radius:8px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.06); max-width:720px;">
-                <h3 style="margin:0 0 8px 0;">我的学习记录</h3>
-                <div style="display:flex; gap:8px; align-items:center;">
-                    <input type="text" id="studyInput" placeholder="今天学了什么？" style="flex:1; padding:8px; border:1px solid #ddd; border-radius:6px;">
-                    <button id="saveBtn" onclick="saveData()" style="padding:8px 12px; border-radius:6px; border:none; background:#4CAF50; color:#fff; cursor:pointer;">打卡保存</button>
-                </div>
-                <div id="list" style="margin-top:12px; border:1px solid #eee; padding:10px; border-radius:6px; min-height:40px;">
-                    <p>正在加载记录...</p>
-                </div>
-            </div>
+            <!-- 学习记录功能已移除 -->
 
             <!-- 仪表盘页面 -->
             <div class="page active" id="page-dashboard">
@@ -392,67 +383,12 @@
     </div>
 
     <script>
-        // --- 1. 初始化 LeanCloud (连上仓库) ---
+        // 初始化 LeanCloud
         AV.init({
             appId: "9ikz7k9bLW901I7LV0lggTGe-MdYXbMMI",
             appKey: "QYaPkHqv8Z4VpIXa6RqVfN59",
             serverURL: "https://9ikz7k9b.api.lncldglobal.com"
         });
-
-        // --- 2. 定义一个功能：保存数据 ---
-        function saveData() {
-            const inputVal = document.getElementById('studyInput').value;
-            if(!inputVal) return alert("写点东西再保存吧！");
-
-            const Record = AV.Object.extend('StudyRecord');
-            const record = new Record();
-
-            record.set('content', inputVal);
-            record.set('timestamp', new Date());
-
-            record.save().then((savedRecord) => {
-                alert('保存成功！');
-                document.getElementById('studyInput').value = '';
-                loadData();
-            }).catch((error) => {
-                alert('保存失败：' + (error && error.message ? error.message : error));
-            });
-        }
-
-        // --- 3. 定义一个功能：读取数据 ---
-        function loadData() {
-            const query = new AV.Query('StudyRecord');
-            query.descending('createdAt');
-
-            query.find().then((results) => {
-                const listDiv = document.getElementById('list');
-                if(!listDiv) return;
-                listDiv.innerHTML = '';
-
-                if(results.length === 0) {
-                    listDiv.innerHTML = '<p>还没有记录，快去打卡吧！</p>';
-                    return;
-                }
-
-                results.forEach((item) => {
-                    const content = item.get('content');
-                    const time = item.get('createdAt') ? item.get('createdAt').toLocaleString() : '';
-                    const p = document.createElement('p');
-                    p.innerHTML = `<strong>${time}</strong>: ${content}`;
-                    p.style.borderBottom = "1px dashed #eee";
-                    listDiv.appendChild(p);
-                });
-            }).catch((err) => {
-                const errMsg = (err && err.message) ? err.message : err;
-                alert('加载记录失败：' + errMsg);
-                console.error('loadData error', err);
-                const listDiv = document.getElementById('list');
-                if(listDiv) listDiv.innerHTML = '<p>加载记录失败，请检查网络或配置。</p>';
-            });
-        }
-
-        // --- 4. 页面一打开，就自动读取一次数据 ---
-        window.addEventListener('load', loadData);
     </script>
 
     <script src="app.js"></script>
