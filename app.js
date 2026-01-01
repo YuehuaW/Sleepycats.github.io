@@ -55,6 +55,23 @@ class DataStore {
         this.saveData();
     }
 
+    // 今日计划管理
+    addTodayPlan(text) {
+        const plan = { id: Date.now(), text, done: false, timestamp: new Date().toISOString() };
+        this.data.todayPlans.unshift(plan);
+        this.saveData();
+    }
+
+    toggleTodayPlan(id) {
+        this.data.todayPlans = this.data.todayPlans.map(p => p.id === id ? { ...p, done: !p.done } : p);
+        this.saveData();
+    }
+
+    deleteTodayPlan(id) {
+        this.data.todayPlans = this.data.todayPlans.filter(p => p.id !== id);
+        this.saveData();
+    }
+
     toggleGoal(goalId) {
         this.data.goals[goalId] = !this.data.goals[goalId];
         this.saveData();
@@ -169,6 +186,24 @@ function updateDashboard() {
                 <div class="journal-content" style="font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                     ${j.content}
                 </div>
+            </div>
+        `).join('');
+    }
+
+    // 今日计划渲染
+    const todayPlanEl = document.getElementById('todayPlan');
+    if (!todayPlanEl) return;
+
+    if (store.data.todayPlans.length === 0) {
+        todayPlanEl.innerHTML = '<p class="empty-state">还没有添加今日计划</p>';
+    } else {
+        todayPlanEl.innerHTML = store.data.todayPlans.map(p => `
+            <div class="today-plan-item" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem;">
+                    <input type="checkbox" ${p.done ? 'checked' : ''} onchange="toggleTodayPlan(${p.id})">
+                    <span style="${p.done ? 'text-decoration:line-through; opacity:0.6;' : ''}">${p.text}</span>
+                </label>
+                <button class="btn-small" onclick="deleteTodayPlan(${p.id})">删除</button>
             </div>
         `).join('');
     }
@@ -443,12 +478,23 @@ document.getElementById('saveReflectionBtn').addEventListener('click', () => {
 // 保存进度
 document.getElementById('saveProgressBtn').addEventListener('click', () => {
     const subject = document.getElementById('progressSubject').value;
-    const content = document.getElementById('progressContent').value;
-    const percent = document.getElementById('progressPercent').value;
-    const note = document.getElementById('progressNote').value;
+    const contentEl = document.getElementById('progressContent');
+    const percentEl = document.getElementById('progressPercent');
+    const noteEl = document.getElementById('progressNote');
 
-    if (!content || !percent) {
+    const content = contentEl.value.trim();
+    const percentRaw = percentEl.value;
+    const note = noteEl.value;
+
+    // 验证：内容不能为空，进度必须填写（允许 0）且为数字且在0-100范围内
+    if (!content || percentRaw === '') {
         alert('请填写学习内容和进度！');
+        return;
+    }
+
+    const percent = Number(percentRaw);
+    if (isNaN(percent) || percent < 0 || percent > 100) {
+        alert('进度请填写 0-100 的数字！');
         return;
     }
 
@@ -456,9 +502,9 @@ document.getElementById('saveProgressBtn').addEventListener('click', () => {
     closeModal('progressModal');
 
     // 清空表单
-    document.getElementById('progressContent').value = '';
-    document.getElementById('progressPercent').value = '';
-    document.getElementById('progressNote').value = '';
+    contentEl.value = '';
+    percentEl.value = '';
+    noteEl.value = '';
 
     updateProgressPage();
     updateDashboard();
@@ -479,6 +525,19 @@ document.getElementById('addReflectionBtn').addEventListener('click', () => {
 document.getElementById('addProgressBtn').addEventListener('click', () => {
     openModal('progressModal');
 });
+
+// 今日计划添加
+const addTodayBtn = document.getElementById('addTodayPlanBtn');
+if (addTodayBtn) {
+    addTodayBtn.addEventListener('click', () => {
+        const text = prompt('请输入今日计划：');
+        if (text && text.trim()) {
+            store.addTodayPlan(text.trim());
+            updateDashboard();
+            alert('已添加今日计划');
+        }
+    });
+}
 
 // 科目标签切换
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -513,6 +572,19 @@ function deleteReflection(id) {
     if (confirm('确定要删除这条感想吗？')) {
         store.deleteReflection(id);
         updateReflectionList();
+    }
+}
+
+// 今日计划操作（全局函数，供模板调用）
+function toggleTodayPlan(id) {
+    store.toggleTodayPlan(id);
+    updateDashboard();
+}
+
+function deleteTodayPlan(id) {
+    if (confirm('确定要删除这个今日计划吗？')) {
+        store.deleteTodayPlan(id);
+        updateDashboard();
     }
 }
 
