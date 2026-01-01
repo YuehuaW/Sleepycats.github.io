@@ -64,14 +64,15 @@
                 </div>
             </header>
 
-            <div style="margin: 20px;">
-                <h3>我的学习记录</h3>
-                <input type="text" id="studyInput" placeholder="今天学了什么？">
-                <button onclick="saveData()">打卡保存</button>
-            </div>
-
-            <div id="historyList" style="margin: 20px; border: 1px solid #ccc; padding: 10px;">
-                <p>正在加载记录...</p>
+            <div id="studyContainer" style="margin: 20px; padding: 12px; border-radius:8px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.06); max-width:720px;">
+                <h3 style="margin:0 0 8px 0;">我的学习记录</h3>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="text" id="studyInput" placeholder="今天学了什么？" style="flex:1; padding:8px; border:1px solid #ddd; border-radius:6px;">
+                    <button id="saveBtn" onclick="saveData()" style="padding:8px 12px; border-radius:6px; border:none; background:#4CAF50; color:#fff; cursor:pointer;">打卡保存</button>
+                </div>
+                <div id="list" style="margin-top:12px; border:1px solid #eee; padding:10px; border-radius:6px; min-height:40px;">
+                    <p>正在加载记录...</p>
+                </div>
             </div>
 
             <!-- 仪表盘页面 -->
@@ -424,7 +425,7 @@
             query.descending('createdAt');
 
             query.find().then((results) => {
-                const listDiv = document.getElementById('historyList');
+                const listDiv = document.getElementById('list');
                 if(!listDiv) return;
                 listDiv.innerHTML = '';
 
@@ -442,9 +443,11 @@
                     listDiv.appendChild(p);
                 });
             }).catch((err) => {
-                const listDiv = document.getElementById('historyList');
-                if(listDiv) listDiv.innerHTML = '<p>加载记录失败，请检查网络或配置。</p>';
+                const errMsg = (err && err.message) ? err.message : err;
+                alert('加载记录失败：' + errMsg);
                 console.error('loadData error', err);
+                const listDiv = document.getElementById('list');
+                if(listDiv) listDiv.innerHTML = '<p>加载记录失败，请检查网络或配置。</p>';
             });
         }
 
